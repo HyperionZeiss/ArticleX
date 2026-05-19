@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ArticleX Microservices Blogging Platform
 
-## Getting Started
+ArticleX is a full-stack blogging platform built with:
 
-First, run the development server:
+- **Frontend**: Next.js App Router + TypeScript + Tailwind CSS
+- **Backend**: Node.js TypeScript microservices (auth, user, post, interaction, feed, notification)
+- **Data/Event Layer**: PostgreSQL + Prisma, Redis, RabbitMQ
+- **Gateway**: Nginx reverse proxy
+
+## Services
+
+- `auth-service` (port 4001)
+- `user-service` (port 4002)
+- `post-service` (port 4003)
+- `interaction-service` (port 4004)
+- `feed-service` (port 4005)
+- `notification-service` (port 4006)
+- `frontend` (port 3000, behind gateway)
+- `gateway` (port 8080)
+
+## Local Development (without Docker)
+
+1. Install dependencies:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Generate Prisma client:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm db:generate
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+3. Run frontend:
 
-## Learn More
+```bash
+pnpm dev:frontend
+```
 
-To learn more about Next.js, take a look at the following resources:
+4. Run microservices in parallel (new terminal):
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+pnpm dev:services
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Docker Compose Stack
 
-## Deploy on Vercel
+1. Copy env template (pick one):
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+# macOS / Linux
+cp .env.example .env
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+# Windows (PowerShell)
+Copy-Item .env.example .env
+```
+
+2. Start full stack:
+
+```bash
+pnpm docker:up
+```
+
+3. Open the app:
+
+- `http://localhost:8080`
+
+4. Stop and clean volumes:
+
+```bash
+pnpm docker:down
+```
+
+## Notes
+
+- `docker-compose.yml` includes a one-off `db-migrate` service that runs Prisma schema deployment before app services boot.
+- API calls from the frontend go through the Nginx gateway under `/api/*`.
+- Default local gateway URL is `http://localhost:8080`.
