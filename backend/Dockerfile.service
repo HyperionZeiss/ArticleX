@@ -1,0 +1,90 @@
+FROM node:20-alpine AS builder
+
+ARG SERVICE_NAME
+ARG SERVICE_PATH
+ARG DATABASE_URL
+ENV SERVICE_NAME=${SERVICE_NAME}
+ENV SERVICE_PATH=${SERVICE_PATH}
+ENV DATABASE_URL=${DATABASE_URL}
+
+WORKDIR /app
+RUN corepack enable
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/core/package.json packages/core/package.json
+COPY services/auth-service/package.json services/auth-service/package.json
+COPY services/feed-service/package.json services/feed-service/package.json
+COPY services/interaction-service/package.json services/interaction-service/package.json
+COPY services/notification-service/package.json services/notification-service/package.json
+COPY services/post-service/package.json services/post-service/package.json
+COPY services/user-service/package.json services/user-service/package.json
+
+RUN pnpm install --frozen-lockfile
+
+COPY prisma ./prisma
+COPY prisma.config.ts ./
+COPY tsconfig.service.json ./
+COPY packages ./packages
+COPY services ./services
+
+RUN pnpm db:generate
+RUN pnpm --filter @articlex/core build
+RUN pnpm --filter ${SERVICE_NAME} build
+RUN node -e "const fs=require('fs');const path=require('path');const pnpm=path.join(process.cwd(),'node_modules','.pnpm');const pkg=fs.readdirSync(pnpm).find((name)=>name.startsWith('@prisma+client@'));if(!pkg)throw new Error('Prisma client package not found');fs.cpSync(path.join(pnpm,pkg,'node_modules','.prisma'),'/tmp/prisma-client',{recursive:true});"
+
+FROM node:20-alpine AS runner
+
+ARG SERVICE_NAME
+ARG SERVICE_PATH
+ENV SERVICE_NAME=${SERVICE_NAME}
+ENV SERVICE_PATH=${SERVICE_PATH}
+ENV NODE_ENV=production
+
+WORKDIR /app
+RUN corepack enable
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/core/package.json packages/core/package.json
+COPY services/auth-service/package.json services/auth-service/package.json
+COPY services/feed-service/package.json services/feed-service/package.json
+COPY services/interaction-service/package.json services/interaction-service/package.json
+COPY services/notification-service/package.json services/notification-service/package.json
+COPY services/post-service/package.json services/post-service/package.json
+COPY services/user-service/package.json services/user-service/package.json
+
+RUN pnpm install --prod --frozen-lockfile --ignore-scripts --filter @articlex/core --filter ${SERVICE_NAME} \
+  && rm -rf \
+    node_modules/.pnpm/next@* \
+    node_modules/.pnpm/@next+* \
+    node_modules/.pnpm/react@* \
+    node_modules/.pnpm/react-dom@* \
+    node_modules/.pnpm/styled-jsx@* \
+    node_modules/.pnpm/@babel+* \
+    node_modules/.pnpm/@img+* \
+    node_modules/.pnpm/sharp@* \
+    node_modules/.pnpm/@tailwind* \
+    node_modules/.pnpm/tailwindcss@* \
+    node_modules/.pnpm/eslint* \
+    node_modules/.pnpm/@eslint* \
+    node_modules/.pnpm/@types+* \
+    node_modules/.pnpm/typescript@* \
+    node_modules/.pnpm/prisma@* \
+    node_modules/.pnpm/axios@* \
+    node_modules/.pnpm/marked@* \
+    node_modules/.pnpm/clsx@* \
+    node_modules/.pnpm/ogl@* \
+    node_modules/.pnpm/postcss@* \
+    node_modules/.pnpm/caniuse-lite@* \
+    node_modules/.pnpm/jiti@* \
+    node_modules/.pnpm/effect@* \
+    node_modules/.pnpm/fast-check@* \
+    /root/.cache \
+    /root/.local/share/pnpm
+
+COPY --from=builder /app/packages/core/dist packages/core/dist
+COPY --from=builder /app/${SERVICE_PATH}/dist ${SERVICE_PATH}/dist
+COPY --from=builder /tmp/prisma-client /tmp/prisma-client
+
+RUN node -e "const fs=require('fs');const path=require('path');const pnpm=path.join(process.cwd(),'node_modules','.pnpm');const pkg=fs.readdirSync(pnpm).find((name)=>name.startsWith('@prisma+client@'));if(!pkg)throw new Error('Prisma client package not found');fs.cpSync('/tmp/prisma-client',path.join(pnpm,pkg,'node_modules','.prisma'),{recursive:true});fs.rmSync('/tmp/prisma-client',{recursive:true,force:true});"
+
+CMD ["sh", "-c", "node ${SERVICE_PATH}/dist/index.js"]

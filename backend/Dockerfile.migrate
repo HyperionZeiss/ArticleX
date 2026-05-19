@@ -1,0 +1,59 @@
+FROM node:20-alpine AS deps
+
+ARG DATABASE_URL
+ENV DATABASE_URL=${DATABASE_URL}
+
+WORKDIR /app
+RUN corepack enable
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/core/package.json packages/core/package.json
+COPY services/auth-service/package.json services/auth-service/package.json
+COPY services/feed-service/package.json services/feed-service/package.json
+COPY services/interaction-service/package.json services/interaction-service/package.json
+COPY services/notification-service/package.json services/notification-service/package.json
+COPY services/post-service/package.json services/post-service/package.json
+COPY services/user-service/package.json services/user-service/package.json
+
+RUN pnpm install --frozen-lockfile \
+  && rm -rf \
+    node_modules/.pnpm/next@* \
+    node_modules/.pnpm/@next+* \
+    node_modules/.pnpm/react@* \
+    node_modules/.pnpm/react-dom@* \
+    node_modules/.pnpm/styled-jsx@* \
+    node_modules/.pnpm/@babel+* \
+    node_modules/.pnpm/@img+* \
+    node_modules/.pnpm/sharp@* \
+    node_modules/.pnpm/@tailwind* \
+    node_modules/.pnpm/tailwindcss@* \
+    node_modules/.pnpm/eslint* \
+    node_modules/.pnpm/@eslint* \
+    node_modules/.pnpm/@types+* \
+    node_modules/.pnpm/axios@* \
+    node_modules/.pnpm/marked@* \
+    node_modules/.pnpm/clsx@* \
+    node_modules/.pnpm/ogl@* \
+    node_modules/.pnpm/postcss@* \
+    node_modules/.pnpm/caniuse-lite@* \
+    /root/.cache \
+    /root/.local/share/pnpm
+
+FROM node:20-alpine
+
+ARG DATABASE_URL
+ENV DATABASE_URL=${DATABASE_URL}
+ENV NODE_ENV=production
+
+WORKDIR /app
+RUN corepack enable
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/package.json ./package.json
+COPY prisma ./prisma
+COPY prisma.config.ts ./
+
+RUN pnpm db:generate \
+  && rm -rf /root/.cache /root/.local/share/pnpm
+
+CMD ["./node_modules/.bin/prisma", "migrate", "deploy"]

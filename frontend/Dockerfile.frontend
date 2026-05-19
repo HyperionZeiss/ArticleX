@@ -1,0 +1,47 @@
+FROM node:20-alpine AS builder
+
+ARG DATABASE_URL
+ARG NEXT_PUBLIC_API_BASE_URL=/api
+ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
+ENV DATABASE_URL=${DATABASE_URL}
+ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
+ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=${NEXT_PUBLIC_GOOGLE_CLIENT_ID}
+ENV NEXT_TELEMETRY_DISABLED=1
+
+WORKDIR /app
+RUN corepack enable
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY backend/packages/core/package.json backend/packages/core/package.json
+COPY backend/services/auth-service/package.json backend/services/auth-service/package.json
+COPY backend/services/feed-service/package.json backend/services/feed-service/package.json
+COPY backend/services/interaction-service/package.json backend/services/interaction-service/package.json
+COPY backend/services/notification-service/package.json backend/services/notification-service/package.json
+COPY backend/services/post-service/package.json backend/services/post-service/package.json
+COPY backend/services/user-service/package.json backend/services/user-service/package.json
+
+RUN pnpm install --frozen-lockfile
+
+COPY . .
+
+RUN pnpm db:generate
+RUN pnpm build
+
+FROM node:20-alpine AS runner
+
+ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV HOSTNAME=0.0.0.0
+ENV PORT=3000
+ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=${NEXT_PUBLIC_GOOGLE_CLIENT_ID}
+
+COPY --from=builder /app/frontend/public ./public
+COPY --from=builder /app/frontend/.next/static ./.next/static
+COPY --from=builder /app/frontend/.next/standalone ./
+
+EXPOSE 3000
+CMD ["node", "server.js"]

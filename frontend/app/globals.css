@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+:root {
+  --app: #ffffff;
+  --app-surface: #ffffff;
+  --app-muted-surface: #f7f7f7;
+  --app-text: #1a1a1a;
+  --app-muted: #6b6b6b;
+  --app-border: #eeeeee;
+  --app-accent: #1a8917;
+  --app-accent-strong: #0f730c;
+  --app-warm: #ffd84d;
+  --app-motion-fast: 180ms;
+  --app-motion-panel: 760ms;
+  --app-motion-layout: 900ms;
+  --app-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-body: "Inter", "Segoe UI", Arial, sans-serif;
+  --font-display: "Inter", "Segoe UI", Arial, sans-serif;
+}
+
+@theme inline {
+  --color-app: var(--app);
+  --color-app-surface: var(--app-surface);
+  --color-app-muted-surface: var(--app-muted-surface);
+  --color-app-text: var(--app-text);
+  --color-app-muted: var(--app-muted);
+  --color-app-border: var(--app-border);
+  --color-app-accent: var(--app-accent);
+  --color-app-accent-strong: var(--app-accent-strong);
+  --color-app-warm: var(--app-warm);
+  --font-sans: var(--font-body);
+  --animate-aurora: aurora 60s linear infinite;
+}
+
+body {
+  background: var(--app);
+  color: var(--app-text);
+  font-family: var(--font-body), "Manrope", "Segoe UI", sans-serif;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+.app-layout-motion {
+  transition-property: grid-template-columns;
+  transition-duration: var(--app-motion-layout);
+  transition-timing-function: var(--app-ease-standard);
+}
+
+.app-panel-motion {
+  transition-duration: var(--app-motion-panel);
+  transition-property: translate, transform, opacity, margin, width, border-color, background-color;
+  transition-timing-function: var(--app-ease-standard);
+  will-change: translate, transform;
+}
+
+.app-interactive-motion {
+  transition-duration: var(--app-motion-fast);
+  transition-property: color, background-color, border-color, opacity, box-shadow;
+  transition-timing-function: ease-out;
+}
+
+.app-scrollbar-hidden {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.app-scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+}
+
+.articlex-login-transition {
+  animation: articlex-login-fade 3000ms var(--app-ease-standard) both;
+}
+
+.articlex-split-logo {
+  display: block;
+  width: min(72vw, 34rem);
+  height: auto;
+  overflow: visible;
+}
+
+.articlex-logo-shape {
+  animation: articlex-logo-shape 980ms var(--app-ease-standard) both;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes articlex-logo-shape {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+
+  62% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.01);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes articlex-login-fade {
+  0% {
+    opacity: 1;
+  }
+
+  76% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes aurora {
+  from {
+    background-position:
+      50% 50%,
+      50% 50%;
+  }
+
+  to {
+    background-position:
+      350% 50%,
+      350% 50%;
+  }
+}
+
+::selection {
+  background: color-mix(in srgb, var(--app-accent) 28%, white);
+  color: var(--app-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-layout-motion,
+  .app-panel-motion,
+  .app-interactive-motion,
+  * {
+    animation-duration: 1ms !important;
+    scroll-behavior: auto !important;
+    transition-duration: 1ms !important;
+  }
+}
