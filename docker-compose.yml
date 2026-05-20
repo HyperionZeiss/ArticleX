@@ -62,7 +62,7 @@ services:
         DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/articlexDB?schema=public}
     environment:
       DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/articlexDB?schema=public}
-    command: ["pnpm", "db:deploy"]
+    command: ["./node_modules/.bin/prisma", "migrate", "deploy", "--schema", "backend/prisma/schema.prisma"]
     depends_on:
       postgres:
         condition: service_healthy

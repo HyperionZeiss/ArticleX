@@ -14,7 +14,7 @@
     "db:generate": "prisma generate --schema backend/prisma/schema.prisma",
     "db:migrate": "prisma migrate dev --schema backend/prisma/schema.prisma",
     "db:deploy": "prisma migrate deploy --schema backend/prisma/schema.prisma",
-    "lint": "eslint frontend",
+    "lint": "cd frontend && eslint .",
     "docker:up": "docker compose up --build",
     "docker:down": "docker compose down -v"
   },

@@ -1,5 +1,19 @@
 FROM node:20-alpine AS builder
 
+WORKDIR /app
+RUN corepack enable
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY backend/packages/core/package.json backend/packages/core/package.json
+COPY backend/services/auth-service/package.json backend/services/auth-service/package.json
+COPY backend/services/feed-service/package.json backend/services/feed-service/package.json
+COPY backend/services/interaction-service/package.json backend/services/interaction-service/package.json
+COPY backend/services/notification-service/package.json backend/services/notification-service/package.json
+COPY backend/services/post-service/package.json backend/services/post-service/package.json
+COPY backend/services/user-service/package.json backend/services/user-service/package.json
+
+RUN pnpm install --frozen-lockfile
+
 ARG SERVICE_NAME
 ARG SERVICE_PATH
 ARG DATABASE_URL
@@ -7,25 +21,11 @@ ENV SERVICE_NAME=${SERVICE_NAME}
 ENV SERVICE_PATH=${SERVICE_PATH}
 ENV DATABASE_URL=${DATABASE_URL}
 
-WORKDIR /app
-RUN corepack enable
-
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY packages/core/package.json packages/core/package.json
-COPY services/auth-service/package.json services/auth-service/package.json
-COPY services/feed-service/package.json services/feed-service/package.json
-COPY services/interaction-service/package.json services/interaction-service/package.json
-COPY services/notification-service/package.json services/notification-service/package.json
-COPY services/post-service/package.json services/post-service/package.json
-COPY services/user-service/package.json services/user-service/package.json
-
-RUN pnpm install --frozen-lockfile
-
-COPY prisma ./prisma
-COPY prisma.config.ts ./
-COPY tsconfig.service.json ./
-COPY packages ./packages
-COPY services ./services
+COPY backend/prisma ./backend/prisma
+COPY backend/prisma.config.ts ./backend/prisma.config.ts
+COPY backend/tsconfig.service.json ./backend/tsconfig.service.json
+COPY backend/packages ./backend/packages
+COPY backend/services ./backend/services
 
 RUN pnpm db:generate
 RUN pnpm --filter @articlex/core build
@@ -44,15 +44,15 @@ WORKDIR /app
 RUN corepack enable
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY packages/core/package.json packages/core/package.json
-COPY services/auth-service/package.json services/auth-service/package.json
-COPY services/feed-service/package.json services/feed-service/package.json
-COPY services/interaction-service/package.json services/interaction-service/package.json
-COPY services/notification-service/package.json services/notification-service/package.json
-COPY services/post-service/package.json services/post-service/package.json
-COPY services/user-service/package.json services/user-service/package.json
+COPY backend/packages/core/package.json backend/packages/core/package.json
+COPY backend/services/auth-service/package.json backend/services/auth-service/package.json
+COPY backend/services/feed-service/package.json backend/services/feed-service/package.json
+COPY backend/services/interaction-service/package.json backend/services/interaction-service/package.json
+COPY backend/services/notification-service/package.json backend/services/notification-service/package.json
+COPY backend/services/post-service/package.json backend/services/post-service/package.json
+COPY backend/services/user-service/package.json backend/services/user-service/package.json
 
-RUN pnpm install --prod --frozen-lockfile --ignore-scripts --filter @articlex/core --filter ${SERVICE_NAME} \
+RUN pnpm install --prod --frozen-lockfile --ignore-scripts \
   && rm -rf \
     node_modules/.pnpm/next@* \
     node_modules/.pnpm/@next+* \
@@ -81,7 +81,7 @@ RUN pnpm install --prod --frozen-lockfile --ignore-scripts --filter @articlex/co
     /root/.cache \
     /root/.local/share/pnpm
 
-COPY --from=builder /app/packages/core/dist packages/core/dist
+COPY --from=builder /app/backend/packages/core/dist backend/packages/core/dist
 COPY --from=builder /app/${SERVICE_PATH}/dist ${SERVICE_PATH}/dist
 COPY --from=builder /tmp/prisma-client /tmp/prisma-client
 

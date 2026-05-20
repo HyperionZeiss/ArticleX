@@ -1,3 +1,3 @@
 FROM nginx:1.27-alpine
 
-COPY gateway/nginx.conf /etc/nginx/nginx.conf
+COPY backend/gateway/nginx.conf /etc/nginx/nginx.conf
