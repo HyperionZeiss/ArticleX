@@ -9,7 +9,7 @@
     "dev:services": "corepack pnpm -r --parallel --filter @articlex/core --filter ./backend/services/* dev",
     "dev:stack": "docker compose up --build",
     "build": "next build ./frontend",
-    "build:services": "corepack pnpm --filter @articlex/core build && corepack pnpm -r --filter ./backend/services/* build",
+    "build:services": "prisma generate --schema backend/prisma/schema.prisma && corepack pnpm --filter @articlex/core build && corepack pnpm -r --filter ./backend/services/* build",
     "start": "next start ./frontend",
     "db:generate": "prisma generate --schema backend/prisma/schema.prisma",
     "db:migrate": "prisma migrate dev --schema backend/prisma/schema.prisma",
